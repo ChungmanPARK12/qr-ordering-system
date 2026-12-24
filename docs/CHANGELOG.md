@@ -94,3 +94,33 @@
 - OptionItem CRUD integration.
 - MenuItem–OptionGroup assignment integration.
 - Dynamic Restaurant ID handling.
+
+## 2026-12-24 — Day 3: OptionItem CRUD Integration
+
+### Added
+- Integrated OptionItem POST, PATCH, and DELETE APIs
+  with the admin frontend.
+- Added loading states and duplicate request guards.
+- Added confirmation before deleting option items.
+
+### Changed
+- Replaced local-only OptionItem mutations with
+  backend API integration.
+- Updated React state after successful API responses.
+- Improved input validation and error handling.
+
+### Verified
+- OptionGroup and OptionItem CRUD operations.
+- Database persistence after page refresh.
+- Delete confirmation and cancellation.
+- Invalid input and duplicate name handling.
+- TypeScript type checking.
+- Manual integration testing.
+
+### Deferred
+- MenuItem and OptionGroup assignment integration.
+- Dynamic restaurant ID management.
+- Error message placement and UI improvements.
+
+### Next
+- Day 4: Menu ↔ Option Assignment Integration.

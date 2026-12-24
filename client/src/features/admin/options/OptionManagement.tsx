@@ -7,6 +7,9 @@ import {
   createAdminOptionGroup,
   updateAdminOptionGroup,
   deleteAdminOptionGroup,
+  createAdminOptionItem,
+  updateAdminOptionItem,
+  deleteAdminOptionItem,
 } from "@/lib/api/adminOptionApi";
 
 import { validateOptionGroupInput } from "./optionGroupValidation";
@@ -105,6 +108,12 @@ const OptionManagement = () => {
   // -----------------------------
   const [newItemName, setNewItemName] = useState("");
   const [newItemPrice, setNewItemPrice] = useState("");
+  const [isCreatingItem, setIsCreatingItem] = useState(false);
+
+  // -----------------------------
+  // Delete Option Item state
+  // -----------------------------
+  const [deletingItemId, setDeletingItemId] = useState<string | null>(null);
 
   // -----------------------------
   // Edit Option Item state
@@ -112,10 +121,10 @@ const OptionManagement = () => {
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
   const [editItemName, setEditItemName] = useState("");
   const [editItemPrice, setEditItemPrice] = useState("");
+  const [isUpdatingItem, setIsUpdatingItem] = useState(false);
 
   // -----------------------------
-  // Add Option Group
-  // Connected to POST API
+  // Add Option Group (POST)
   // -----------------------------
   const handleAddOptionGroup = async () => {
     if (isCreating) return;
@@ -184,8 +193,7 @@ const OptionManagement = () => {
   };
 
   // -----------------------------
-  // Save Option Group edit
-  // Connected to PATCH API
+  // Save Option Group edit (PATCH)
   // -----------------------------
   const handleSaveEdit = async (id: string) => {
     if (isUpdating || deletingId !== null) return;
@@ -258,11 +266,17 @@ const OptionManagement = () => {
   };
 
   // -----------------------------
-  // Delete Option Group
-  // Connected to DELETE API
+  // Delete Option Group (DELETE)
   // -----------------------------
   const handleDeleteOptionGroup = async (id: string) => {
-    if (deletingId !== null || isUpdating) return;
+    if (
+      deletingId !== null ||
+      isUpdating ||
+      deletingItemId !== null ||
+      isUpdatingItem ||
+      isCreatingItem
+    )
+      return;
 
     const confirmed = window.confirm(
       "Are you sure you want to delete this option group?",
@@ -277,7 +291,6 @@ const OptionManagement = () => {
 
       await deleteAdminOptionGroup(RESTAURANT_ID, id);
 
-      // Update UI only after successful deletion
       setOptionGroups((prev) => prev.filter((group) => group.id !== id));
 
       setMenuAssignments((prev) => {
@@ -301,107 +314,195 @@ const OptionManagement = () => {
   };
 
   // -----------------------------
-  // Add Option Item
-  // Temporary local-only handler
+  // Add Option Item (POST)
   // -----------------------------
-  const handleAddOptionItem = (optionGroupId: string) => {
-    if (!newItemName.trim()) return;
+  const handleAddOptionItem = async (optionGroupId: string) => {
+    if (isCreatingItem) return;
 
-    const additionalPriceInCents = Math.round(Number(newItemPrice) * 100);
-
-    if (Number.isNaN(additionalPriceInCents) || additionalPriceInCents < 0) {
+    if (!newItemName.trim()) {
+      setErrorMessage("Option name is required.");
       return;
     }
 
-    const groupItemCount =
-      optionGroups.find((group) => group.id === optionGroupId)?.optionItems
-        .length ?? 0;
+    const additionalPriceInCents = Math.round(Number(newItemPrice) * 100);
 
-    const newOptionItem: OptionItem = {
-      id: `option-item-${Date.now()}`,
-      name: newItemName.trim(),
-      additionalPrice: additionalPriceInCents,
-      sortOrder: groupItemCount + 1,
-      optionGroupId,
-    };
+    if (
+      !Number.isSafeInteger(additionalPriceInCents) ||
+      additionalPriceInCents < 0
+    ) {
+      setErrorMessage("Invalid additional price.");
+      return;
+    }
 
-    setOptionGroups((prev) =>
-      prev.map((group) =>
-        group.id === optionGroupId
-          ? {
-              ...group,
-              optionItems: [...group.optionItems, newOptionItem],
-            }
-          : group,
-      ),
-    );
+    setIsCreatingItem(true);
+    setErrorMessage(null);
 
-    setNewItemName("");
-    setNewItemPrice("");
+    try {
+      const createdItem = await createAdminOptionItem(
+        RESTAURANT_ID,
+        optionGroupId,
+        {
+          name: newItemName.trim(),
+          additionalPrice: additionalPriceInCents,
+        },
+      );
+
+      setOptionGroups((prev) =>
+        prev.map((group) =>
+          group.id === optionGroupId
+            ? {
+                ...group,
+                optionItems: [...group.optionItems, createdItem],
+              }
+            : group,
+        ),
+      );
+
+      setNewItemName("");
+      setNewItemPrice("");
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "Failed to create option item.",
+      );
+    } finally {
+      setIsCreatingItem(false);
+    }
   };
 
   // -----------------------------
   // Start Option Item edit
   // -----------------------------
   const handleStartItemEdit = (item: OptionItem) => {
+    if (isUpdatingItem || deletingItemId !== null || deletingId !== null)
+      return;
+
     setEditingItemId(item.id);
     setEditItemName(item.name);
     setEditItemPrice((item.additionalPrice / 100).toFixed(2));
   };
 
   // -----------------------------
-  // Save Option Item edit
-  // Temporary local-only handler
+  // Save Option Item edit (PATCH)
   // -----------------------------
-  const handleSaveItemEdit = (id: string) => {
-    if (!editItemName.trim()) return;
+  const handleSaveItemEdit = async (
+    optionGroupId: string,
+    optionItemId: string,
+  ) => {
+    if (isUpdatingItem || deletingItemId !== null || deletingId !== null)
+      return;
 
-    const additionalPriceInCents = Math.round(Number(editItemPrice) * 100);
-
-    if (Number.isNaN(additionalPriceInCents) || additionalPriceInCents < 0) {
+    if (!editItemName.trim()) {
+      setErrorMessage("Option name is required.");
       return;
     }
 
-    setOptionGroups((prev) =>
-      prev.map((group) => ({
-        ...group,
-        optionItems: group.optionItems.map((item) =>
-          item.id === id
-            ? {
-                ...item,
-                name: editItemName.trim(),
-                additionalPrice: additionalPriceInCents,
-              }
-            : item,
-        ),
-      })),
-    );
+    const additionalPriceInCents = Math.round(Number(editItemPrice) * 100);
 
-    setEditingItemId(null);
-    setEditItemName("");
-    setEditItemPrice("");
+    if (
+      !Number.isSafeInteger(additionalPriceInCents) ||
+      additionalPriceInCents < 0
+    ) {
+      setErrorMessage("Invalid additional price.");
+      return;
+    }
+
+    setIsUpdatingItem(true);
+    setErrorMessage(null);
+
+    try {
+      const updatedItem = await updateAdminOptionItem(
+        RESTAURANT_ID,
+        optionGroupId,
+        optionItemId,
+        {
+          name: editItemName.trim(),
+          additionalPrice: additionalPriceInCents,
+        },
+      );
+
+      setOptionGroups((prev) =>
+        prev.map((group) =>
+          group.id === optionGroupId
+            ? {
+                ...group,
+                optionItems: group.optionItems.map((item) =>
+                  item.id === optionItemId ? updatedItem : item,
+                ),
+              }
+            : group,
+        ),
+      );
+
+      setEditingItemId(null);
+      setEditItemName("");
+      setEditItemPrice("");
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "Failed to update option item.",
+      );
+    } finally {
+      setIsUpdatingItem(false);
+    }
   };
 
   // -----------------------------
   // Cancel Option Item edit
   // -----------------------------
   const handleCancelItemEdit = () => {
+    if (isUpdatingItem) return;
+
     setEditingItemId(null);
     setEditItemName("");
     setEditItemPrice("");
   };
 
   // -----------------------------
-  // Delete Option Item
-  // Temporary local-only handler
+  // Delete Option Item (DELETE)
   // -----------------------------
-  const handleDeleteOptionItem = (id: string) => {
-    setOptionGroups((prev) =>
-      prev.map((group) => ({
-        ...group,
-        optionItems: group.optionItems.filter((item) => item.id !== id),
-      })),
+  const handleDeleteOptionItem = async (
+    optionGroupId: string,
+    optionItemId: string,
+  ) => {
+    if (deletingItemId !== null || isUpdatingItem || deletingId !== null)
+      return;
+
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this option?",
     );
+
+    if (!confirmed) return;
+
+    setDeletingItemId(optionItemId);
+    setErrorMessage(null);
+
+    try {
+      await deleteAdminOptionItem(RESTAURANT_ID, optionGroupId, optionItemId);
+
+      setOptionGroups((prev) =>
+        prev.map((group) =>
+          group.id === optionGroupId
+            ? {
+                ...group,
+                optionItems: group.optionItems.filter(
+                  (item) => item.id !== optionItemId,
+                ),
+              }
+            : group,
+        ),
+      );
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "Failed to delete option item.",
+      );
+    } finally {
+      setDeletingItemId(null);
+    }
   };
 
   // -----------------------------
@@ -608,11 +709,8 @@ const OptionManagement = () => {
                 <h2>{group.name}</h2>
 
                 <p>Selection Type: {group.selectionType}</p>
-
                 <p>Required: {group.isRequired ? "Yes" : "No"}</p>
-
                 <p>Min Selection: {group.minSelection}</p>
-
                 <p>Max Selection: {group.maxSelection}</p>
 
                 <button
@@ -624,7 +722,13 @@ const OptionManagement = () => {
 
                 <button
                   onClick={() => handleDeleteOptionGroup(group.id)}
-                  disabled={isUpdating || deletingId !== null}
+                  disabled={
+                    isUpdating ||
+                    deletingId !== null ||
+                    deletingItemId !== null ||
+                    isUpdatingItem ||
+                    isCreatingItem
+                  }
                 >
                   {deletingId === group.id ? "Deleting..." : "Delete"}
                 </button>
@@ -632,12 +736,7 @@ const OptionManagement = () => {
                 <h3>Assigned Menus</h3>
 
                 {mockMenuItems.map((menuItem) => (
-                  <label
-                    key={menuItem.id}
-                    style={{
-                      display: "block",
-                    }}
-                  >
+                  <label key={menuItem.id} style={{ display: "block" }}>
                     <input
                       type="checkbox"
                       checked={assignedMenuIds.includes(menuItem.id)}
@@ -657,6 +756,7 @@ const OptionManagement = () => {
                     placeholder="Option name"
                     value={newItemName}
                     onChange={(event) => setNewItemName(event.target.value)}
+                    disabled={isCreatingItem}
                   />
 
                   <input
@@ -666,10 +766,15 @@ const OptionManagement = () => {
                     placeholder="Additional price"
                     value={newItemPrice}
                     onChange={(event) => setNewItemPrice(event.target.value)}
+                    disabled={isCreatingItem}
                   />
 
-                  <button onClick={() => handleAddOptionItem(group.id)}>
-                    Add Option
+                  <button
+                    type="button"
+                    onClick={() => handleAddOptionItem(group.id)}
+                    disabled={isCreatingItem}
+                  >
+                    {isCreatingItem ? "Adding..." : "Add Option"}
                   </button>
                 </div>
 
@@ -684,6 +789,7 @@ const OptionManagement = () => {
                             onChange={(event) =>
                               setEditItemName(event.target.value)
                             }
+                            disabled={isUpdatingItem}
                           />
 
                           <input
@@ -694,13 +800,26 @@ const OptionManagement = () => {
                             onChange={(event) =>
                               setEditItemPrice(event.target.value)
                             }
+                            disabled={isUpdatingItem}
                           />
 
-                          <button onClick={() => handleSaveItemEdit(item.id)}>
-                            Save
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleSaveItemEdit(group.id, item.id)
+                            }
+                            disabled={isUpdatingItem}
+                          >
+                            {isUpdatingItem ? "Saving..." : "Save"}
                           </button>
 
-                          <button onClick={handleCancelItemEdit}>Cancel</button>
+                          <button
+                            type="button"
+                            onClick={handleCancelItemEdit}
+                            disabled={isUpdatingItem}
+                          >
+                            Cancel
+                          </button>
                         </>
                       ) : (
                         <>
@@ -709,14 +828,30 @@ const OptionManagement = () => {
                             {(item.additionalPrice / 100).toFixed(2)}
                           </span>
 
-                          <button onClick={() => handleStartItemEdit(item)}>
+                          <button
+                            onClick={() => handleStartItemEdit(item)}
+                            disabled={
+                              isUpdatingItem ||
+                              deletingItemId !== null ||
+                              deletingId !== null
+                            }
+                          >
                             Edit
                           </button>
 
                           <button
-                            onClick={() => handleDeleteOptionItem(item.id)}
+                            onClick={() =>
+                              handleDeleteOptionItem(group.id, item.id)
+                            }
+                            disabled={
+                              isUpdatingItem ||
+                              deletingItemId !== null ||
+                              deletingId !== null
+                            }
                           >
-                            Delete
+                            {deletingItemId === item.id
+                              ? "Deleting..."
+                              : "Delete"}
                           </button>
                         </>
                       )}
