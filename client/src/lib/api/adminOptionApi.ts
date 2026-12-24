@@ -1,13 +1,10 @@
-
-import type {
-  OptionGroup,
-  OptionItem,
-} from "@/types/menu.types";
+import type { OptionGroup, OptionItem } from "@/types/menu.types";
 
 import type {
   CreateOptionGroupInput,
   UpdateOptionGroupInput,
   CreateOptionItemInput,
+  UpdateOptionItemInput,
 } from "@/types/admin.types";
 
 import { handleResponse } from "./shared/apiResponse";
@@ -109,4 +106,45 @@ export const createAdminOptionItem = async (
   );
 
   return handleResponse<OptionItem>(response);
+};
+
+// -----------------------------
+// PATCH Option Item
+// -----------------------------
+export const updateAdminOptionItem = async (
+  restaurantId: string,
+  optionGroupId: string,
+  optionItemId: string,
+  input: UpdateOptionItemInput,
+): Promise<OptionItem> => {
+  const response = await fetch(
+    `${API_BASE_URL}/api/admin/restaurants/${restaurantId}/option-groups/${optionGroupId}/items/${optionItemId}`,
+    {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(input),
+    },
+  );
+
+  return handleResponse<OptionItem>(response);
+};
+
+// -----------------------------
+// DELETE Option Item
+// -----------------------------
+export const deleteAdminOptionItem = async (
+  restaurantId: string,
+  optionGroupId: string,
+  optionItemId: string,
+): Promise<void> => {
+  const response = await fetch(
+    `${API_BASE_URL}/api/admin/restaurants/${restaurantId}/option-groups/${optionGroupId}/items/${optionItemId}`,
+    {
+      method: "DELETE",
+    },
+  );
+
+  await handleResponse<OptionItem>(response);
 };
