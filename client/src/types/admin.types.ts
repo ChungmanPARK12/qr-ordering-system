@@ -41,3 +41,17 @@ export type CreateOptionItemInput = {
 export type UpdateOptionItemInput = Partial<CreateOptionItemInput>;
 export type UpdateMenuItemInput = Partial<CreateMenuItemInput>;
 export type UpdateOptionGroupInput = Partial<CreateOptionGroupInput>;
+
+// Option Management Error
+export type OptionManagementError = {
+  scope:
+    | "createGroup"
+    | "updateGroup"
+    | "deleteGroup"
+    | "createItem"
+    | "updateItem"
+    | "deleteItem";
+  message: string;
+  groupId?: string;
+  itemId?: string;
+};

@@ -98,18 +98,21 @@
 ## 2026-12-24 — Day 3: OptionItem CRUD Integration
 
 ### Added
+
 - Integrated OptionItem POST, PATCH, and DELETE APIs
   with the admin frontend.
 - Added loading states and duplicate request guards.
 - Added confirmation before deleting option items.
 
 ### Changed
+
 - Replaced local-only OptionItem mutations with
   backend API integration.
 - Updated React state after successful API responses.
 - Improved input validation and error handling.
 
 ### Verified
+
 - OptionGroup and OptionItem CRUD operations.
 - Database persistence after page refresh.
 - Delete confirmation and cancellation.
@@ -118,9 +121,32 @@
 - Manual integration testing.
 
 ### Deferred
+
 - MenuItem and OptionGroup assignment integration.
 - Dynamic restaurant ID management.
 - Error message placement and UI improvements.
 
 ### Next
+
 - Day 4: Menu ↔ Option Assignment Integration.
+
+## 2026/12/26 — Admin Option Management UI Improvements
+
+### Improvements
+
+- Improved Option Group and Option Item UI layouts.
+- Styled create, edit, and delete interfaces using CSS Modules.
+- Added operation-specific error message rendering.
+- Improved validation with detailed error messages.
+- Centralized error state type in `admin.types.ts`.
+
+### Testing
+
+- Verified Option Group and Option Item CRUD.
+- Verified validation rules and error messages.
+- Completed functional regression testing.
+
+### Next Steps
+
+- Refactor OptionManagement into reusable components and hooks.
+- Complete Menu ↔ Option Assignment Integration (Day 4).
